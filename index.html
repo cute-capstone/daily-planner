@@ -370,6 +370,32 @@ h3[data-en]{letter-spacing:.04em}
 .mf-pay{flex:1;min-width:160px}.mf-pay .field{width:100%;min-height:44px}
 .mf-go{min-height:48px;padding:0 28px;font-size:16px;font-weight:700;border-radius:14px;margin-left:auto}
 @media(max-width:560px){.mf-go{flex:1 1 100%}}
+/* 截圖記帳 */
+.mf-top .seg{margin-right:auto}
+.shotbtn{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;font-size:14px;font-weight:700;color:var(--pink);background:var(--paper);border:1.5px dashed color-mix(in srgb,var(--pink) 55%,transparent)}
+.shotbtn:hover{background:var(--tint);border-style:solid}
+.shot{display:flex;gap:12px;align-items:flex-start;padding:10px;border-radius:16px;background:var(--paper);border:1px solid color-mix(in srgb,var(--pink) 35%,var(--line))}
+.shot img{width:56px;height:76px;object-fit:cover;object-position:top;border-radius:10px;border:1px solid var(--line);flex:none}
+.shot>div{flex:1;display:grid;gap:2px}.shot b{font-size:14.5px}.shot small{font-size:12.5px;color:var(--soft)}
+.shotlist{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.moform.drop{outline:2px dashed var(--pink);outline-offset:3px}
+/* 12/05 記帳表單收緊：小欄位標籤放左側同一行、降低高度 */
+.mf2{gap:10px;padding:14px 16px}
+.mf2 .mf-l{font-size:12px;margin:0 0 4px 2px}
+.mf-main{gap:10px}
+.mf-box{min-height:50px;padding:2px 12px;border-radius:14px}
+.mf-box b{font-size:22px}.mf-box .amt{font-size:26px!important;padding:2px 0}
+.mf-note .field{min-height:50px;font-size:15px;border-radius:14px;padding:0 14px}
+.mf-cat,.mf-pay{display:grid;grid-template-columns:2.6em minmax(0,1fr);align-items:center;gap:8px}
+.mf-cat{align-items:start}.mf-cat .mf-l{padding-top:5px}
+.mf-cat .mf-l,.mf-pay .mf-l{margin:0}
+.mf-cat .cats{gap:6px}.mf-cat .cat{padding:3px 11px;font-size:13.5px}
+.mf-foot{align-items:center;gap:10px}
+.mf-pay .field{min-height:40px}
+.mf-go{min-height:42px;padding:0 24px;font-size:15px;justify-content:center}
+.mf-top .seg button{padding:4px 14px}
+.mf-date .field{min-height:34px}
+.shotbtn{padding:4px 12px;font-size:13.5px}
 </style>
 
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
@@ -505,8 +531,10 @@ h3[data-en]{letter-spacing:.04em}
         <form class="moform mf2" id="moForm">
           <div class="mf-top">
             <div class="seg" id="moIo"><button type="button" data-a="moIo" data-v="o" aria-pressed="true">支出</button><button type="button" data-a="moIo" data-v="i" aria-pressed="false">收入</button></div>
+            <button type="button" class="shotbtn" id="shotBtn" title="貼上（⌘V）、拖進來，或點這裡選轉帳／付款截圖"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8.5" r="2.4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 3.5l1-2h3l1 2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>截圖記帳</button><input type="file" id="shotF" accept="image/*" hidden>
             <label class="mf-date"><span>日期</span><input class="field" type="date" id="moDate" aria-label="日期"></label>
           </div>
+          <div class="shot" id="shotBox" hidden></div>
           <div class="mf-main">
             <label class="mf-amt"><span class="mf-l">金額</span><span class="mf-box"><b aria-hidden="true">$</b><input class="amt" id="moAmt" inputmode="decimal" placeholder="0" aria-label="金額" autocomplete="off"></span></label>
             <label class="mf-note"><span class="mf-l" id="moNoteL">買了什麼</span><input class="field" id="moNote" placeholder="例如：午餐便當" maxlength="80"></label>
@@ -882,6 +910,56 @@ $('#moForm').addEventListener('submit',e=>{e.preventDefault();const a=parseFloat
  const d=$('#moDate').value||T,ym=d.slice(0,7),pay=$('#moPay').value;moPayLast=pay;
  (S.money[ym]||(S.money[ym]=[])).push({id:tid(),d,a:Math.abs(a),io:moIo,cat:moCat,note:$('#moNote').value.trim(),pay,ts:Date.now()});
  dirty('m-'+ym);moYM=ym;$('#moAmt').value='';$('#moNote').value='';render();$('#moAmt').focus();toast(`已記下 ${moIo==='i'?'收入':'支出'} ${money(Math.abs(a))}`)});
+/* ===== 截圖記帳：個人版請 Claude 讀圖（sample），公開版用瀏覽器 OCR（Tesseract，圖片不外傳）。讀到的結果只填進表單，按「記一筆」才存 ===== */
+let shotAI=null;(async()=>{try{const c=window.claude;if(!c||!c.use)return;const sm=await c.use('sample');if(!sm)return;const L=sm.limits?await sm.limits():null;if(L&&L.images)shotAI=sm}catch(e){}})();
+const noAcct=t=>String(t||'').replace(/[*＊xX•●]{0,6}\d[\d\-\s*＊]{4,}\d/g,'').replace(/(帳號|卡號|帳戶)[:：]?\s*/g,'').replace(/\s{2,}/g,' ').trim();
+function shotFill(r){moIo=r.io==='i'?'i':'o';const names=CATS[moIo].map(c=>c[0]);moCat=names.includes(r.cat)?r.cat:(moIo==='i'?'其他收入':'其他');
+ const d=/^\d{4}-\d{2}-\d{2}$/.test(r.date||'')?r.date:null;if(d)moYM=d.slice(0,7);renderMo();if(d)$('#moDate').value=d;
+ $('#moAmt').value=r.amount?String(Math.abs(+r.amount)):'';$('#moNote').value=noAcct(r.note).slice(0,80);
+ const ps=$('#moPay');if([...ps.options].some(o=>o.value===(r.pay||'bank')))ps.value=r.pay||'bank';$('#moAmt').focus()}
+function shotShow(html){const b=$('#shotBox');b.hidden=!html;b.innerHTML=html||''}
+function shotResult(url,list,how){
+ if(!list.length){shotShow(`<img src="${url}" alt=""><div><b>看不出交易內容</b><small>換一張清楚一點的截圖，或直接手動填。</small></div><button type="button" class="ico" data-shot="x" title="關閉">${IC.x}</button>`);return}
+ shotFill(list[0]);
+ const rows=list.length>1?`<div class="shotlist">${list.map((r,i)=>`<button type="button" class="btn sm" data-shot="${i}">${r.io==='i'?'+':''}${money(Math.abs(+r.amount||0))}・${esc(noAcct(r.note)||'轉帳')}</button>`).join('')}</div>`:'';
+ shotShow(`<img src="${url}" alt=""><div><b>已從截圖填好，確認後按「記一筆」</b><small>${how}${list.length>1?`・找到 ${list.length} 筆，點一筆換填`:''}</small>${rows}</div><button type="button" class="ico" data-shot="x" title="關閉">${IC.x}</button>`);
+ shotShow.list=list}
+let tessP=null;function loadTess(){return tessP||(tessP=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';sc.onload=()=>ok(window.Tesseract);sc.onerror=()=>{tessP=null;no(new Error('load'))};document.head.appendChild(sc)}))}
+function parseShot(raw){
+ const t=raw.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[，]/g,',').replace(/[＄]/g,'$').replace(/(\d)\s+(?=[\d,]*\d{3}\b)/g,'$1').replace(/([\u3400-\u9fff：:])[ \t]+(?=[\u3400-\u9fff：:])/g,'$1').replace(/([\u3400-\u9fff])[ \t]+(?=[\u3400-\u9fff])/g,'$1');
+ const lines=t.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+ const inc=/(入帳成功|收款成功|已收款|已收到|存入成功|轉入成功|收到.{0,8}(轉帳|款項|付款))/.test(t)&&!/(轉帳成功|轉出|付款成功|支付成功|扣款|轉帳給|付給|轉入帳戶)/.test(t);
+ let best=null;lines.forEach((ln,i)=>{if(/(帳號|卡號|序號|編號|交易序|代碼|電話|手機|統編|餘額|可用|手續費|時間|\d{1,2}:\d{2})/.test(ln))return;
+  const near=(lines[i-1]||'')+ln;
+  for(const m of ln.matchAll(/(NT\$|\$|TWD|新[臺台]幣)?\s*(\d{1,3}(?:,\d{3})+|\d{1,7})(\.\d{1,2})?\s*(元)?/g)){const v=parseFloat(m[2].replace(/,/g,'')+(m[3]||''));if(!v||v>9999999)continue;
+   if(/^(19|20)\d{2}$/.test(m[2])||/[\/\-.年月]\s*$/.test(ln.slice(0,m.index))&&!m[1])continue;
+   let sc=0;if(/金額|轉帳|付款|支付|消費|總計|合計|實付/.test(near))sc+=3;if(m[1]||m[4])sc+=3;if(m[2].includes(','))sc+=1;if(m[2].length<=1)sc-=2;
+   if(!best||sc>best.sc||sc===best.sc&&v>best.v)best={v,sc}}});
+ let date=null;const dm=t.match(/(\d{2,4})\s*[\/\-.年]\s*(\d{1,2})\s*[\/\-.月]\s*(\d{1,2})/);
+ if(dm){let y=+dm[1];if(y<1911)y+=1911;const mo=+dm[2],da=+dm[3];if(mo>=1&&mo<=12&&da>=1&&da<=31)date=`${y}-${pad(mo)}-${pad(da)}`}
+ else{const d2=t.match(/\b(\d{1,2})\/(\d{1,2})\b/);if(d2&&+d2[1]<=12&&+d2[2]<=31)date=`${T.slice(0,4)}-${pad(+d2[1])}-${pad(+d2[2])}`}
+ let who='';for(const ln of lines){const m=ln.match(/(收款人|收款方|轉入戶名|戶名|轉帳給|付款給|付給|商店|商家|特店|對象|付款人|轉出戶名)[:：\s]*(.+)/);if(m){who=noAcct(m[2]).replace(/[|｜>›]+/g,'').trim();if(who)break}}
+ let memo='';for(const ln of lines){const m=ln.match(/(備註|附言|說明|用途)[:：\s]*(.+)/);if(m){memo=noAcct(m[2]).trim();if(memo)break}}
+ const note=[who?(inc?'收到 '+who:'轉帳給 '+who):'',memo].filter(Boolean).join('・')||(inc?'轉帳收入':'轉帳');
+ const k=t;const cat=inc?(/薪/.test(k)?'薪資':/獎金/.test(k)?'獎金':/退款/.test(k)?'退款':'其他收入'):/電費|水費|瓦斯|電信|房租|管理費|台電|自來水/.test(k)?'生活':/學費|補習/.test(k)?'教育':/醫院|診所|藥局/.test(k)?'醫療':/餐|飲|咖啡|便當/.test(k)?'餐飲':/捷運|高鐵|台鐵|悠遊|加油|停車|uber/i.test(k)?'交通':'其他';
+ return best?[{io:inc?'i':'o',amount:best.v,date,note,cat}]:[]}
+async function shotRead(blob){if(!blob||!/^image\//.test(blob.type))return;if(tab!=='mo')setTab('mo');
+ const url=URL.createObjectURL(blob);const ai=!!shotAI;
+ shotShow(`<img src="${url}" alt=""><div><b>讀取截圖中⋯</b><small>${ai?'請 Claude 讀圖':'在這台電腦上辨識文字，圖片不會上傳'}${ai?'':'・第一次要下載中文字庫，約 20 秒'}</small></div>`);
+ try{let list;
+  if(ai){const cats=`支出：${CATS.o.map(c=>c[0]).join('、')}；收入：${CATS.i.map(c=>c[0]).join('、')}`;
+   const r=await shotAI.json(`這是一張台灣的轉帳或付款截圖（銀行 App、LINE Pay、街口、全支付、悠遊付等）。讀出裡面的交易，只回 JSON 陣列，每筆格式：{"io":"o" 表示錢付出去、"i" 表示收到錢,"amount":新台幣金額數字（不含逗號、不含手續費、不是餘額）,"date":"YYYY-MM-DD"（民國年換成西元；讀不到就 null）,"note":"10 字左右的說明，例如「轉帳給王小明」「繳電費」；絕對不要寫帳號、卡號或任何一長串數字","cat":"從下列分類挑一個"}。分類：${cats}。今天是 ${T}。只有一筆就回一個元素的陣列；看不出交易就回 []。`,{images:[blob],modelTier:'default'});
+   list=(Array.isArray(r)?r:r&&r.amount?[r]:[]).filter(x=>x&&+x.amount>0)}
+  else{const Ts=await loadTess();const res=await Ts.recognize(blob,'chi_tra+eng');list=parseShot(res.data.text||'')}
+  shotResult(url,list,ai?'Claude 讀圖':'本機文字辨識，金額和對象請再看一眼')}
+ catch(e){shotShow(`<img src="${url}" alt=""><div><b>讀不出來</b><small>${e&&e.code==='not_granted'?'沒有允許 Claude 讀圖。':e&&e.code==='rate_limited'?'讀圖太頻繁，等一下再試。':'辨識失敗，請確認網路連線，或直接手動填。'}</small></div><button type="button" class="ico" data-shot="x" title="關閉">${IC.x}</button>`)}}
+$('#shotBtn').addEventListener('click',()=>$('#shotF').click());
+$('#shotF').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';shotRead(f)});
+$('#shotBox').addEventListener('click',e=>{const b=e.target.closest('[data-shot]');if(!b)return;const v=b.dataset.shot;if(v==='x')return shotShow('');const r=(shotShow.list||[])[+v];if(r)shotFill(r)});
+document.addEventListener('paste',e=>{if(tab!=='mo')return;const it=[...(e.clipboardData&&e.clipboardData.items||[])].find(i=>i.type.startsWith('image/'));if(!it)return;e.preventDefault();shotRead(it.getAsFile())});
+const mf=$('#moForm');mf.addEventListener('dragover',e=>{if([...e.dataTransfer.items].some(i=>i.type.startsWith('image/'))){e.preventDefault();mf.classList.add('drop')}});
+mf.addEventListener('dragleave',e=>{if(!mf.contains(e.relatedTarget))mf.classList.remove('drop')});
+mf.addEventListener('drop',e=>{mf.classList.remove('drop');const f=[...e.dataTransfer.files].find(f=>f.type.startsWith('image/'));if(f){e.preventDefault();shotRead(f)}});
 function moDlg(id){let ym=moYM,x=(S.money[ym]||[]).find(z=>z.id===id);if(!x)return;let io=x.io||'o';
  const catOpts=()=>CATS[io].map(([c])=>`<option${c===x.cat?' selected':''}>${esc(c)}</option>`).join('');
  $('#ovl').innerHTML=`<div class="ov" data-a="close"><form class="card dlg" id="moF"><h3>編輯這筆</h3>

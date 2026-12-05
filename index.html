@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700;900&family=Cormorant+Garamond:ital,wght@1,500;1,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Huninn&family=Chiron+GoRound+TC:wght@700;800&family=Noto+Sans+TC:wght@400;500;700;900&family=Caveat:wght@500;600&display=swap" rel="stylesheet">
 <script>try{const L=JSON.parse(localStorage.getItem("xrz-look")||"{}");if(L.pal&&L.pal!=="rose")document.documentElement.dataset.pal=L.pal;if(L.mode&&L.mode!=="auto")document.documentElement.dataset.theme=L.mode}catch(e){}</script>
 <style>
 /* VOICE everyday, soft and refined (muted rose, sage, honey)
@@ -323,6 +323,34 @@ h3[data-en]::before{content:attr(data-en);display:block;font-size:14px;line-heig
 .stat{background:color-mix(in srgb,var(--tint) 55%,var(--bg))}
 .stat .num{font-weight:400}
 .wd{font-family:var(--f-zh);font-weight:700;font-size:12px;letter-spacing:.08em}
+/* 圓體加粗：粉圓 Huninn 只有一種粗細，用描邊加粗（圓角接點），保持圓體 */
+.brand h1,.calhead h2,h3[data-en],.bigdate b{font-family:Huninn,"Noto Sans TC",system-ui,sans-serif!important;font-weight:400!important;-webkit-text-stroke:var(--rb,.03em) currentColor;paint-order:stroke fill;stroke-linejoin:round}
+.brand h1{--rb:.05em;letter-spacing:.07em}
+.calhead h2{--rb:.035em}
+.bigdate b{--rb:.04em}
+h3[data-en]{--rb:.032em}
+h3[data-en]::before,.calhead h2 span{-webkit-text-stroke:0}
+.sec h3>small,.sec h3>.btn,h3 .btn,h3 small{-webkit-text-stroke:0}
+/* 12/05 心情好一點：手寫英文小標、螢光筆標題、暖色墨水 */
+:root{--f-en:"Caveat","Comic Sans MS",cursive;--ink2:color-mix(in srgb,var(--ink) 78%,var(--pink))}
+.kick,h3[data-en]::before,.calhead h2 span{font-family:var(--f-en)!important;font-style:normal!important;font-weight:600!important;letter-spacing:.01em!important}
+.brand .kick{font-size:21px;transform:rotate(-3deg);transform-origin:left bottom;margin-bottom:2px}
+.brand h1{--rb:.042em;letter-spacing:.05em;color:var(--ink2)}
+.brand>svg{animation:bob 4s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-3px) rotate(-4deg)}}
+h3[data-en]{--rb:.024em;color:var(--ink2)}
+h3[data-en]::before{font-size:18px;line-height:1;margin-bottom:0;transform:rotate(-2deg);transform-origin:left;width:max-content}
+.sec h3{border-bottom:0;padding-bottom:0;margin-bottom:10px}
+h3[data-en]{background-image:linear-gradient(transparent 62%,color-mix(in srgb,var(--pink) 22%,transparent) 62% 92%,transparent 92%)!important;background-repeat:no-repeat;background-size:var(--hl,5.2em) 100%;background-position:0 100%}
+.calhead h2{--rb:.03em;color:var(--ink2)}
+.calhead h2 span{font-size:22px}
+.bigdate b{--rb:.032em;color:var(--ink2)}
+.chip{border:0;background:color-mix(in srgb,var(--tint) 70%,var(--bg))}
+@media(prefers-reduced-motion:reduce){.brand>svg{animation:none}}
+/* 12/05 標題字體定案：昭源圓體 Chiron GoRound TC 特粗（真粗體，不用描邊） */
+.brand h1,.calhead h2,h3[data-en],.bigdate b{font-family:"Chiron GoRound TC",Huninn,"Noto Sans TC",sans-serif!important;font-weight:800!important;-webkit-text-stroke:0!important}
+.brand h1{letter-spacing:.05em}
+h3[data-en]{letter-spacing:.04em}
 </style>
 
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
@@ -1159,4 +1187,5 @@ render();setSync('load','連線中');if(standalone){$('#backupBtn').hidden=false
  document.getElementById('modeRow').addEventListener('click',e=>{const b=e.target.closest('button');if(b){L.mode=b.dataset.mode;apply()}});
  apply()})();
 </script>
+<script>/* 螢光筆長度＝標題字數 */document.querySelectorAll('h3[data-en]').forEach(h=>{const t=[...h.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();h.style.setProperty('--hl',(t.length*1.04+.4)+'em')});</script>
 <script src="tools-foot.js?v=2" data-site="daily" defer></script>

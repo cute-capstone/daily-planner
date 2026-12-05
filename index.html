@@ -351,6 +351,25 @@ h3[data-en]{background-image:linear-gradient(transparent 62%,color-mix(in srgb,v
 .brand h1,.calhead h2,h3[data-en],.bigdate b{font-family:"Chiron GoRound TC",Huninn,"Noto Sans TC",sans-serif!important;font-weight:800!important;-webkit-text-stroke:0!important}
 .brand h1{letter-spacing:.05em}
 h3[data-en]{letter-spacing:.04em}
+/* 12/05 記帳表單重排：金額最大、說明緊鄰金額、每格有標籤 */
+.mf2{gap:14px;padding:18px}
+.mf2 .mf-l{display:block;font-size:12.5px;font-weight:700;color:var(--soft);letter-spacing:.08em;margin:0 0 6px 2px}
+.mf-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.mf-date{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--soft)}
+.mf-date .field{min-height:36px}
+.mf-main{display:grid;gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:end}
+@media(max-width:560px){.mf-main{grid-template-columns:minmax(0,1fr)}}
+.mf-box{display:flex;align-items:center;gap:6px;background:var(--paper);border:2px solid color-mix(in srgb,var(--pink) 45%,var(--line));border-radius:16px;padding:4px 14px;min-height:60px;transition:border-color .15s,box-shadow .15s}
+.mf-box:focus-within{border-color:var(--pink);box-shadow:0 0 0 4px color-mix(in srgb,var(--pink) 16%,transparent)}
+.mf-box b{font:800 26px "Chiron GoRound TC",Huninn,sans-serif;color:var(--pink)}
+.mf-box .amt{flex:1;width:100%;border:0;outline:0;background:transparent;font-size:32px!important;line-height:1.2;padding:4px 0;color:var(--ink)}
+.mf-box .amt::placeholder{color:color-mix(in srgb,var(--soft) 55%,transparent)}
+.mf-note .field{width:100%;min-height:60px;font-size:16px;border-radius:16px;padding:0 16px}
+.mf-cat .cats{gap:8px}
+.mf-foot{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.mf-pay{flex:1;min-width:160px}.mf-pay .field{width:100%;min-height:44px}
+.mf-go{min-height:48px;padding:0 28px;font-size:16px;font-weight:700;border-radius:14px;margin-left:auto}
+@media(max-width:560px){.mf-go{flex:1 1 100%}}
 </style>
 
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
@@ -483,17 +502,19 @@ h3[data-en]{letter-spacing:.04em}
           <button class="arrow" data-a="moM" data-v="1" aria-label="下個月"><svg width="18" height="18" viewBox="0 0 18 18"><path d="m7 4 5 5-5 5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </div>
         <div class="mo4" id="moStats"></div>
-        <form class="moform" id="moForm">
-          <div class="r1">
+        <form class="moform mf2" id="moForm">
+          <div class="mf-top">
             <div class="seg" id="moIo"><button type="button" data-a="moIo" data-v="o" aria-pressed="true">支出</button><button type="button" data-a="moIo" data-v="i" aria-pressed="false">收入</button></div>
-            <input class="field amt" id="moAmt" inputmode="decimal" placeholder="$ 金額" aria-label="金額" autocomplete="off">
-            <input class="field" type="date" id="moDate" aria-label="日期">
+            <label class="mf-date"><span>日期</span><input class="field" type="date" id="moDate" aria-label="日期"></label>
           </div>
-          <div class="cats" id="moCats"></div>
-          <div class="r1">
-            <input class="field grow" id="moNote" placeholder="備註，例如：午餐便當" maxlength="80" style="flex:1;min-width:140px">
-            <select class="field" id="moPay" aria-label="付款方式"></select>
-            <button class="btn pri" type="submit">記一筆</button>
+          <div class="mf-main">
+            <label class="mf-amt"><span class="mf-l">金額</span><span class="mf-box"><b aria-hidden="true">$</b><input class="amt" id="moAmt" inputmode="decimal" placeholder="0" aria-label="金額" autocomplete="off"></span></label>
+            <label class="mf-note"><span class="mf-l" id="moNoteL">買了什麼</span><input class="field" id="moNote" placeholder="例如：午餐便當" maxlength="80"></label>
+          </div>
+          <div class="mf-cat"><span class="mf-l">分類</span><div class="cats" id="moCats"></div></div>
+          <div class="mf-foot">
+            <label class="mf-pay"><span class="mf-l">付款</span><select class="field" id="moPay" aria-label="付款方式"></select></label>
+            <button class="btn pri mf-go" type="submit">記一筆</button>
           </div>
         </form>
         <ul class="molist" id="moList"></ul>
@@ -845,7 +866,7 @@ function renderMo(){
  let out=0,inc=0,card=0;const byCat={};
  items.forEach(x=>{if(x.io==='i'){inc+=x.a;return}out+=x.a;byCat[x.cat]=(byCat[x.cat]||0)+x.a;if(cardOf(x.pay))card+=x.a});
  $('#moStats').innerHTML=`<div class="stat"><div class="num">${money(out)}</div><small>支出</small></div><div class="stat"><div class="num">${money(inc)}</div><small>收入</small></div><div class="stat${inc-out<0?' neg':''}"><div class="num">${money(inc-out)}</div><small>結餘</small></div><div class="stat"><div class="num">${money(card)}</div><small>刷卡</small></div>`;
- $('#moIo').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===moIo));
+ $('#moIo').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===moIo));$('#moNoteL').textContent=moIo==='i'?'收入來源':'買了什麼';$('#moNote').placeholder=moIo==='i'?'例如：薪水、稿費':'例如：午餐便當';
  if(!CATS[moIo].some(c=>c[0]===moCat))moCat=CATS[moIo][0][0];
  $('#moCats').innerHTML=CATS[moIo].map(([c,i])=>`<button type="button" class="cat c${i}" data-a="moCat" data-v="${esc(c)}" aria-pressed="${c===moCat}">${esc(c)}</button>`).join('');
  const ps=$('#moPay'),pv=ps.value||moPayLast;ps.innerHTML=payOpts(pv);
